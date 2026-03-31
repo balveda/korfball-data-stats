@@ -4,13 +4,13 @@
   "description": "korfball-data-server",
   "main": "index.js",
   "scripts": {
-    "start": "SET NODE_ENV=production & node index.js",
+    "start": "cross-env NODE_ENV=production node index.js",
     "build": "react-scripts build",
     "test": "react-scripts test",
     "client": "react-scripts start",
     "server": "nodemon server",
     "eject": "react-scripts eject",
-    "dev": "SET NODE_ENV=dev& concurrently --kill-others-on-fail \"npm run client\" \"npm run server\"",
+    "dev": "cross-env NODE_ENV=dev concurrently --kill-others-on-fail \"npm run client\" \"npm run server\"",
     "heroku-postbuild": "npm run build"
   },
   "eslintConfig": {
@@ -43,6 +43,7 @@
     "@testing-library/user-event": "^13.5.0",
     "concurrently": "^6.3.0",
     "cors": "^2.8.5",
+    "cross-env": "^7.0.3",
     "d3": "^7.7.0",
     "dotenv": "^16.0.3",
     "downshift": "^7.0.4",
@@ -96,6 +97,6 @@
     "yesno": "^0.4.0"
   },
   "engines": {
-    "node": "16.16.0"
+    "node": ">=18"
   }
 }
