@@ -1,0 +1,12 @@
+{
+  "typeAcquisition": {
+    "exclude": ["dotenv"]
+  },
+  "compilerOptions": {
+    "baseUrl": "./src",
+    "paths": {
+      "@components": ["./src/components/"]
+    }
+  },
+  "include": ["src", "node_modules/cypress", "./cypress/**/*.js"]
+}

@@ -1,0 +1,69 @@
+
+Video creation and processing
+
+ffmpeg
+
+taking clips from match video
+creating video with remotion
+merge videos and top and tail
+
+
+
+
+
+Playlist highlights
+
+Move 'Next on playlist and time' notification 
+Create commentary object
+
+
+Give playing time
+
+
+
+
+
+connect to heroku
+
+deploy a change to code and data
+
+create world championship feature
+
+api for video streaming
+
+- teams with score
+- players with current position
+- player score, assists, retentions
+
+Build
+
+a video highlights package
+with interesting data
+taggable moments in the match
+pull through to an enhanced interface
+
+Tag interface for actions & attacks
+
+string tags
+category tags
+
+story-boarding video
+
+Playlists-specify the length of the package
+
+http://localhost:3000/match-playlists/VBW2HWPoqGy33umuuACCs
+
+Get timings of playlists
+Create custom playlist option
+Display custom Playlists
+Display custom playlist
+
+- 
+create-and-view-custom-playlist function
+
+mouseOver playlistAction to offer: [ goto and play, tag , give it a nice ]
+
+Tags.createMongoSchema
+
+
+

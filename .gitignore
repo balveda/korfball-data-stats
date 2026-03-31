@@ -1,0 +1,15 @@
+node_modules/
+.env
+*.mp4
+*.mp3
+*.csv
+*.xlsx
+*.pdf
+*.mdb
+*.mde
+zzz-todo.txt
+dist/
+connectionStrings.js
+manualScripts/old
+2024/
+access.log

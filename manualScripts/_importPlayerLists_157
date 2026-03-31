@@ -1,0 +1,198 @@
+const mongoose = require("mongoose");
+
+const fs = require("fs");
+const pdf = require("pdf-parse");
+
+const uri = "mongodb://127.0.0.1:27017/newKorfballData";
+mongoose.set("strictQuery", true);
+
+const WkMatches = require("../models/wk/wkMatches");
+const WkPlayers = require("../models/wk/wkPlayers");
+const TempWkPlayers = require("../models/wk/tempWkPlayers");
+const WkTeams = require("../models/wk/wkTeams");
+
+const formatPlayerUrl = (playerName) => {
+  return playerName
+    ? playerName
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replaceAll(" ", "-")
+    : null;
+};
+
+const parseDate = (dateStr) => {
+  const [day, month, year] = dateStr.split("/");
+  return new Date(year, month - 1, day);
+};
+
+const walkSync = function (dir, filesList) {
+  var files = fs.readdirSync(dir);
+  filesList = filesList || [];
+  files.forEach(function (file) {
+    if (fs.statSync(dir + file).isDirectory()) {
+      filesList = walkSync(dir + file + "/", filesList);
+    } else {
+      filesList.push(file);
+    }
+  });
+  return filesList;
+};
+
+const getTeamDataFromFileName = (fileName, teams) => {
+  for (const team of teams) {
+    if (fileName.includes(team.teamName)) {
+      const { teamId, teamName } = team;
+      return { teamId, teamName };
+    }
+  }
+  return null;
+};
+
+const getTeamIdFromFileName = (fileName, teams) => {
+  return getTeamDataFromFileName(fileName, teams).teamId;
+};
+
+const officialTitles = [
+  "Coach",
+  "Team Manager",
+  "Official 1",
+  "Official 2",
+  "Official 3",
+];
+
+const getCompetitionTeams = async (competitionId) => {
+  const homeCompetitionTeamIds = await WkMatches.find({
+    competitionId,
+  }).distinct("homeTeamId");
+  const awayCompetitionTeamIds = await WkMatches.find({
+    competitionId,
+  }).distinct("awayTeamId");
+  const teams = await WkTeams.find({
+    teamId: { $in: [...homeCompetitionTeamIds, ...awayCompetitionTeamIds] },
+  });
+  return JSON.parse(JSON.stringify(teams));
+};
+
+const hasOnPitchTime = (matchesStats) => {
+  return matchesStats.reduce((acc, val) => {
+    return acc || val.timeOnPitch > 0 ? true : acc;
+  }, false);
+};
+
+const removal = [
+  "short",
+  "colours",
+  "shirt",
+  "captain",
+  "nr capt",
+  "signed",
+  "function",
+];
+
+function isFirstCharacterNumber(str) {
+  return !isNaN(str.charAt(0));
+}
+function removeStrings(line) {
+  for (const substring of removal) {
+    const lowercaseLine = line.toLowerCase();
+    const index = lowercaseLine.indexOf(substring);
+    if (index !== -1) {
+      line = line.substring(0, index);
+    }
+  }
+  return line;
+}
+
+function getIntegerFromString(str) {
+  const match = str.match(/^\d+/);
+  return match ? match[0] : null;
+}
+
+const getPlayersAndOfficialsFromFiles = async (competitionId) => {
+  const competitionTeams = await getCompetitionTeams(competitionId);
+  const filesList = walkSync("./data/playerLists/");
+  const players = [];
+  const allCountryNames = await WkTeams.find().distinct("country_name");
+  const allPlayers = await WkPlayers.find();
+
+  const allPlayerUrls = allPlayers
+    .filter((p) => hasOnPitchTime(p.matchesStats, p))
+    .map((p) => p.playerUrl);
+
+  for (const fileName of filesList) {
+    const teamId = getTeamIdFromFileName(fileName, competitionTeams);
+    const team = await WkTeams.findOne({ teamId });
+    const teamName = team.teamName;
+    let dataBuffer = fs.readFileSync(`./data/playerLists/${fileName}`);
+
+    pdf(dataBuffer).then(function async(data) {
+      const lines = data.text
+        .split(/\r?\n/)
+        .filter((l) => isFirstCharacterNumber(l));
+      for (let line of lines) {
+        line = removeStrings(line);
+        const sex = line.charAt(line.length - 1);
+        line = line.slice(0, -1);
+        const shirtNumber = getIntegerFromString(line);
+        let playerName;
+        if (shirtNumber) {
+          playerName = line.slice(shirtNumber.length);
+          const playerUrl = formatPlayerUrl(playerName);
+          players.push({
+            playerName,
+            sex,
+            shirtInteger: parseInt(shirtNumber),
+            playerUrl,
+            teamName,
+            country: teamName,
+            teamId,
+          });
+        }
+      }
+    });
+  }
+  return { players };
+};
+
+(async function example() {
+  try {
+    await mongoose.connect(uri).then(async () => {
+      await TempWkPlayers.deleteMany();
+      const competitionId = 157;
+      const { players } = await getPlayersAndOfficialsFromFiles(competitionId);
+      const competitionTeams = await getCompetitionTeams(competitionId);
+      players
+        .sort((a, b) => (b.age > a.age ? -1 : 1))
+        .map((p) => {
+          p.teamName = competitionTeams.reduce(
+            (acc, val) => (val.teamId === p.teamId ? val.teamName : acc),
+            null
+          );
+        });
+
+      for (const player of players) {
+        const existingPlayer = await WkPlayers.findOne({
+          playerUrl: player.playerUrl,
+        });
+        if (existingPlayer) {
+          player.playerId = existingPlayer.playerId;
+          player.matchesStats = existingPlayer.matchesStats;
+        }
+
+        delete player._id;
+        delete player.__v;
+        player.tempPlayer = true;
+        player.tempCompetitionId = competitionId;
+        player.playerGender = player.sex === "M" ? "male" : "female";
+        console.log(player.playerName, player.teamName, player.playerId);
+        await TempWkPlayers.create(player);
+      }
+    });
+  } finally {
+    console.info("done");
+    //  process.exit();
+  }
+})();

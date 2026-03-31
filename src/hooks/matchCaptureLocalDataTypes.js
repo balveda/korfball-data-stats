@@ -1,0 +1,1 @@
+export const SET_INPUTS_COLOURS = "SET_INPUTS_COLOURS";

@@ -1,0 +1,2 @@
+export const SET_CURRENT_CONFIG = "SET_CURRENT_CONFIG";
+export const UPDATE_CONFIG = "UPDATE_CONFIG";

@@ -1,0 +1,38 @@
+const mongoose = require("mongoose");
+
+const competitionsSchema = new mongoose.Schema({
+  isLiveCompetition: Boolean,
+  logoType: String,
+  logoIdentifier: String,
+  logoDimensions: Object,
+  competitionId: Number,
+  competitionName: String,
+  competitionTitle: String,
+  league: String,
+  leagueId: String,
+  leagueLogo: String,
+  matchDuration: Number,
+  matchPeriods: Number,
+  colour: String,
+  textColour: String,
+  competitionDescription: String,
+  logo: String,
+  playGoldenGoal: Boolean,
+  startDate: String,
+  endDate: String,
+  ID: Number,
+  title: String,
+  start_date: String,
+  end_date: String,
+  country: String,
+  competitionRanking: Array,
+  poolRanking: Array,
+  competitionSummary: Object,
+  competitionTeamIds: Array,
+  wkCompetitionId: Number,
+  numberOfAvailableMatches: Number,
+  numberOfAvailableTeams: Number,
+  featuredImage: String,
+});
+
+module.exports = mongoose.model("competitions", competitionsSchema);
